@@ -1,0 +1,2 @@
+# The Phase 1 backend uses only the Python standard library (http.server, sqlite3).
+# Add packages here only when a phase needs them (e.g. OpenCV, Piper), and keep them free and open-source.
