@@ -8,7 +8,7 @@ Audit of the six repositories named in the blueprint, and what this project does
 
 | Repository | What it is | Licence | Decision |
 |---|---|---|---|
-| [JustVugg/colibri](https://github.com/JustVugg/colibri) | Local MoE inference engine in C | Apache-2.0 | **USE AS DEPENDENCY** |
+| [JustVugg/colibri](https://github.com/JustVugg/colibri) | Local MoE inference engine in C | Apache-2.0 | **USE AS DEPENDENCY** — implemented, `backend/app/engines/colibri.py` |
 | [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) | General AI agent runtime | MIT | **INSPIRE ONLY** |
 | [calesthio/OpenMontage](https://github.com/calesthio/OpenMontage) | Agentic video production pipelines | AGPL-3.0 | **REJECT** (code) / inspire pipeline taxonomy |
 | [hypit-ai/hypit](https://github.com/hypit-ai/hypit) | Agent "skill" system for cloning videos | Modified Apache-2.0 (custom conditions) | **REJECT** as dependency / inspire caption model |
@@ -28,11 +28,14 @@ Audit of the six repositories named in the blueprint, and what this project does
 - Ships a `coli serve` HTTP front end alongside `coli chat` and `coli web` — this is the integration surface; no C linkage into our app is required.
 - Includes hardware-aware model scoring (`c/model_fit.py`) that ranks models by capability *and* measured speed on the specific machine. This is the blueprint's "recommends suitable local models based on your hardware" feature, and we should call it rather than reimplement it with an unverified heuristic.
 
-**Integration plan (Phase 2):**
-1. Bundle a pinned release binary per platform under `resources/colibri/<platform>/`.
-2. At startup, the Python backend probes the model server's health on a loopback port; if it is down, the UI shows "local model unavailable" and disables generation — it never falls back to a paid API.
-3. Run `model_fit` during setup to produce the recommendation list, show each candidate's download size, and require explicit confirmation before any download.
-4. Keep the engine version pinned and re-run model-fit scoring after any upgrade.
+**Status in this build — implemented, not bundled:**
+1. `backend/app/engines/colibri.py` is the adapter. It speaks the OpenAI-compatible surface (`GET /v1/models`, `POST /v1/chat/completions`) of `coli serve`, on `ACD_COLIBRI_URL` (default `http://127.0.0.1:8000`), with `ACD_COLIBRI_TIMEOUT` (default 300 s for a cold first token).
+2. The endpoint is checked in code, not in a settings screen: any host other than `127.0.0.1`, `localhost` or `::1` is refused with an explicit message, so a "local" engine cannot become a network or paid call. There is no second provider registered to fall back to.
+3. A short probe (`2 s`, cached 20 s) runs before generation. When it fails, ideas keep coming from `rules-v2` and the UI states the real reason and the `coli serve` command to fix it. Nothing is presented as model output that was not model output.
+4. When the engine answers, `backend/app/agents/model_writer.py` asks it to rewrite the caption only, then re-checks the reply against the brand's prohibited claims, length, hashtags and links. A reply that fails any check is discarded and the rules caption is kept, still labelled `rules-v2`. Accepted captions are stored as `engine: "colibri:<model>"` on the idea, its script and the regenerated script.
+5. Settings reads `/api/engines/backbone`, which lists all six repositories with licence, decision, what was borrowed and live engine reachability — the doc is not a separate claim, it is the screen.
+
+**Still not done here:** the pinned binary is not bundled (`resources/colibri/<platform>/` is empty of binaries), `c/model_fit.py` is not called — the model recommendation is our own conservative catalogue heuristic, labelled as such — and no weights exist in this environment, so inference is verified only against a local OpenAI-compatible test double, never against Colibri running a real model.
 
 **Obligations:** Apache-2.0 requires keeping the `LICENSE` and `NOTICE` files and stating changes. We ship the binary unmodified, so we include both files and its `THIRD_PARTY_NOTICES.md` in the installer.
 

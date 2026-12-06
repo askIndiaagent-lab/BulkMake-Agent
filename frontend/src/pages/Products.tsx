@@ -1,7 +1,7 @@
 import { DragEvent, FormEvent, useEffect, useState } from "react";
 import { api, Product, ProductInput } from "../api";
 
-const EMPTY: ProductInput = { name: "", sku: "", category: "", price: "", description: "", notes: "" };
+const EMPTY: ProductInput = { name: "", sku: "", category: "", price: "", description: "", notes: "", material: "", occasion: "" };
 const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
 
 export default function Products() {
@@ -72,7 +72,8 @@ function ProductEditor({
 }) {
   const [form, setForm] = useState<ProductInput>(
     product ? { name: product.name, sku: product.sku, category: product.category,
-      price: product.price, description: product.description, notes: product.notes } : EMPTY,
+      price: product.price, description: product.description, notes: product.notes,
+      material: product.material, occasion: product.occasion } : EMPTY,
   );
   const [current, setCurrent] = useState<Product | null>(product);
   const [saving, setSaving] = useState(false);
@@ -163,8 +164,14 @@ function ProductEditor({
             <div className="field"><label>Category</label>
               <input className="input" value={form.category} onChange={set("category")} placeholder="Necklace, earrings…" /></div>
           </div>
-          <div className="field"><label>Price</label>
-            <input className="input" value={form.price} onChange={set("price")} placeholder="e.g. ₹1,499" /></div>
+          <div className="grid cols-2">
+            <div className="field"><label>Price</label>
+              <input className="input" value={form.price} onChange={set("price")} placeholder="e.g. ₹1,499" /></div>
+            <div className="field"><label>Material</label>
+              <input className="input" value={form.material} onChange={set("material")} placeholder="Brass, kundan glass…" /></div>
+          </div>
+          <div className="field"><label>Occasion</label>
+            <input className="input" value={form.occasion} onChange={set("occasion")} placeholder="Wedding, everyday, gifting…" /></div>
           <div className="field"><label>Description</label>
             <textarea className="textarea" value={form.description} onChange={set("description")} /></div>
           <div className="field"><label>Notes</label>
