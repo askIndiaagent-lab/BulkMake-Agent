@@ -456,6 +456,8 @@ export const api = {
   updateIdea: (id: number, input: Partial<Pick<Idea, "title" | "hook" | "angle" | "platform" | "format" | "status">>) =>
     put<Idea>(`/api/ideas/${id}`, input),
   deleteIdea: (id: number) => del<{ deleted: number }>(`/api/ideas/${id}`),
+  runContentBrain: (input: { product_id: number; count?: number; platform?: Platform; image_id?: number }) =>
+    post<{ job_id: number; status: string }>("/api/content-brain", input),
   generateScript: (ideaId: number, body: { tone?: string; force?: boolean } = {}) =>
     post<Script>(`/api/ideas/${ideaId}/script`, body),
   script: (id: number) => request<Script>(`/api/scripts/${id}`),

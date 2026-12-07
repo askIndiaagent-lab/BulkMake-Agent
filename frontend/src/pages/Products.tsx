@@ -1,5 +1,5 @@
-import { DragEvent, FormEvent, useEffect, useState } from "react";
-import { api, Product, ProductInput } from "../api";
+import { DragEvent, FormEvent, useEffect, useRef, useState } from "react";
+import { api, Job, Product, ProductInput } from "../api";
 
 const EMPTY: ProductInput = { name: "", sku: "", category: "", price: "", description: "", notes: "", material: "", occasion: "" };
 const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
@@ -80,6 +80,47 @@ function ProductEditor({
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [uploads, setUploads] = useState<string[]>([]);
   const [dragging, setDragging] = useState(false);
+  const [stage, setStage] = useState<string | null>(null);
+  const [video, setVideo] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  async function waitForJob(id: number): Promise<Job> {
+    for (;;) {
+      const job = await api.job(id);
+      if (job.status === "succeeded" || job.status === "failed") return job;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  }
+
+  async function proceed() {
+    if (!current) return;
+    setMessage(null);
+    setVideo(null);
+    try {
+      setStage("Content Brain: trends, competitors, product analysis and ideas…");
+      const brain = await waitForJob((await api.runContentBrain({ product_id: current.id, count: 3 })).job_id);
+      if (brain.status === "failed") throw new Error(brain.message);
+      const steps = (brain.result?.steps ?? []) as { agent: string; status: string; idea_ids?: number[]; error?: string }[];
+      const creative = steps.find((s) => s.agent === "creative_director");
+      const ideaId = creative?.idea_ids?.[0];
+      if (!ideaId) throw new Error(creative?.error ?? "The Creative Director made no idea for this product.");
+
+      setStage("Writing the script…");
+      await api.generateScript(ideaId);
+      setStage("Creating the content item…");
+      const item = await api.createItem({ idea_id: ideaId });
+
+      setStage("Rendering the 9:16 video…");
+      const render = await waitForJob((await api.renderItem(item.id)).job_id);
+      if (render.status === "failed") throw new Error(render.message);
+      setVideo(String(render.result?.url ?? ""));
+      setStage(null);
+      setMessage({ kind: "ok", text: "Video ready." });
+    } catch (err) {
+      setStage(null);
+      setMessage({ kind: "error", text: (err as Error).message });
+    }
+  }
 
   const set = (k: keyof ProductInput) => (e: { target: { value: string } }) =>
     setForm({ ...form, [k]: e.target.value });
@@ -183,6 +224,15 @@ function ProductEditor({
           <h2>Product photos</h2>
           {current ? (
             <>
+              <div className="row" style={{ marginBottom: 12 }}>
+                <button className="btn" type="button" onClick={() => fileInput.current?.click()}>Upload photo</button>
+                <button className="btn" type="button" onClick={proceed}
+                  disabled={!!stage || current.images.length === 0}>
+                  {stage ? "Working…" : "Proceed"}
+                </button>
+              </div>
+              {stage && <p className="muted">{stage}</p>}
+              {video && <video src={video} controls style={{ width: "100%", marginBottom: 12 }} />}
               <label
                 className={`dropzone ${dragging ? "over" : ""}`}
                 onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
@@ -191,6 +241,7 @@ function ProductEditor({
               >
                 Drag photos here, or click to choose (JPEG, PNG, WebP · max 15 MB each)
                 <input
+                  ref={fileInput}
                   type="file"
                   multiple
                   accept="image/jpeg,image/png,image/webp"
