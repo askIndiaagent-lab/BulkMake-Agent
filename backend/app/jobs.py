@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 from . import db, media
-from .agents import research
+from .agents import brain, research
 
 _EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="acd-job")
 _LOCK = threading.Lock()
@@ -96,6 +96,8 @@ def _run_safe(job_id: int) -> None:
         _update(job_id, status="running", progress=0.02, message="Starting")
         if job["kind"] == "render":
             result = _render(job_id, job["payload"])
+        elif job["kind"] == "content_brain":
+            result = brain.run(job["payload"])
         elif job["kind"] == "research":
             result = _research(job_id, job["payload"])
         else:

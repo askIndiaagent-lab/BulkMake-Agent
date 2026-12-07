@@ -42,8 +42,8 @@ BACKBONE = [
     },
     {
         "id": "openmontage",
-        "repo": "calesthio/OpenMontage",
-        "url": "https://github.com/calesthio/OpenMontage",
+        "repo": "openmontageinc/openmontage",
+        "url": "https://github.com/openmontageinc/openmontage",
         "licence": "AGPL-3.0",
         "decision": "rejected",
         "role": "Production pipeline taxonomy",

@@ -1,0 +1,64 @@
+=== 1 product understanding | 9.0s | usage={'prompt_tokens': 78, 'completion_tokens': 66, 'total_tokens': 144}
+This artificial gold-tone cocktail ring features an oval cubic zirconia centre stone set within a pave band design. It is available in size 7 and is crafted to mimic the appearance of real gold without using precious metals. Visible features include the oval cut stone, the intricate pave setting along the band, and the gold-tone finish.
+
+=== 2 reel ideas | 37.9s | usage={'prompt_tokens': 74, 'completion_tokens': 345, 'total_tokens': 419}
+Here are 3 distinct Reel concepts tailored for a vertical format, focusing on the specific details of the ring (oval CZ, pave band, gold-tone finish):
+
+**Concept 1: The "Glitter on a Finger" Close-Up**
+*   **Focus:** The intricate texture of the pave band catching light against the smooth oval stone.
+*   **Hook:** "Stop wearing rings that just sit there; make them sparkle."
+*   **Visual Flow:** Extreme macro close-up of the ring spinning on a finger, zooming in on the individual pave stones catching the camera flash, then pulling back to show the oval center stone glowing.
+
+**Concept 2: The "Date Night Transition"**
+*   **Focus:** The versatility of the ring for different occasions (cocktail vs. evening).
+*   **Hook:** "From cocktail hour to midnight, this ring never loses its shine."
+*   **Visual Flow:** Split screen or quick cuts: First, the ring on a hand holding a champagne flute (gold-tone gleaming), then a fast transition to the ring on a finger under stage lights or a dimly lit bar, emphasizing the oval stone's cut.
+
+**Concept 3: The "Handheld Magic" POV**
+*   **Focus:** The ring as a prop for the user's own movement and confidence.
+*   **Hook:** "Let your ring be the spotlight, not just the accessory."
+*   **Visual Flow:** First-person POV (POV) of the user reaching into a clutch or pocket, pulling out the ring, and then immediately snapping their fingers while the ring catches the light, symbolizing a moment of confidence.
+
+=== 3 short script | 22.3s | usage={'prompt_tokens': 76, 'completion_tokens': 196, 'total_tokens': 272}
+1. Scene: Close-up of a hand holding a champagne flute, the ring catching the light as it glitters.
+   On-screen text: "The perfect guest look."
+   Voiceover: "Elevate your evening with this shimmering touch."
+
+2. Scene: Medium shot of a woman laughing and clinking glasses at a wedding reception.
+   On-screen text: "Oval cubic zirconia center."
+   Voiceover: "This elegant oval stone adds instant sparkle."
+
+3. Scene: Extreme close-up of the ring's band and stone, highlighting the gold-tone finish.
+   On-screen text: "Artificial gold-tone finish."
+   Voiceover: "A luxurious feel that never fades."
+
+4. Scene: Wide shot of the couple walking away together, the ring visible on the woman's finger.
+   On-screen text: "Your new favorite accessory."
+   Voiceover: "Make every moment shine."
+
+=== 4 structured JSON | 16.7s | usage={'prompt_tokens': 88, 'completion_tokens': 149, 'total_tokens': 237}
+{
+  "category": "Jewelry",
+  "shape": "Oval",
+  "colours": [
+    "Gold",
+    "Gold-tone"
+  ],
+  "visible_stones": [
+    "Cubic Zirconia"
+  ],
+  "occasions": [
+    "Date Night",
+    "Wedding",
+    "Anniversary",
+    "Special Occasion"
+  ],
+  "selling_points": [
+    "Artificial Gold Tone",
+    "Oval Shape",
+    "Cubic Zirconia Centre Stone",
+    "Pave Band Design",
+    "Affordable Luxury"
+  ]
+}
+

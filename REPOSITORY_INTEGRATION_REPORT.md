@@ -10,7 +10,7 @@ Audit of the six repositories named in the blueprint, and what this project does
 |---|---|---|---|
 | [JustVugg/colibri](https://github.com/JustVugg/colibri) | Local MoE inference engine in C | Apache-2.0 | **USE AS DEPENDENCY** — implemented, `backend/app/engines/colibri.py` |
 | [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) | General AI agent runtime | MIT | **INSPIRE ONLY** |
-| [calesthio/OpenMontage](https://github.com/calesthio/OpenMontage) | Agentic video production pipelines | AGPL-3.0 | **REJECT** (code) / inspire pipeline taxonomy |
+| [openmontageinc/openmontage](https://github.com/openmontageinc/openmontage) | Agentic video production pipelines | AGPL-3.0 | **REJECT** (code) / inspire pipeline taxonomy |
 | [hypit-ai/hypit](https://github.com/hypit-ai/hypit) | Agent "skill" system for cloning videos | Modified Apache-2.0 (custom conditions) | **REJECT** as dependency / inspire caption model |
 | [rlaope/oh-my-hermes](https://github.com/rlaope/oh-my-hermes) | Community operating layer for Hermes Agent | MIT | **REJECT** (not needed) / inspire job-state honesty |
 | [lemomo-ai/lemo-opuscar](https://github.com/lemomo-ai/lemo-opuscar) | 99 film-style prompt presets for coding agents | Split: code MIT, docs/styles CC BY-NC 4.0, demo films CC BY 4.0 | **INSPIRE ONLY** |
@@ -64,7 +64,7 @@ Audit of the six repositories named in the blueprint, and what this project does
 
 **Decision:** no code, no skills files bundled. Adopt only the conceptual structure of a staged production pipeline.
 
-**Facts confirmed:** the active repository is `calesthio/OpenMontage`, **AGPL-3.0**, Python, with `pipeline_defs/`, `tools/`, `skills/`, `remotion-composer/`, `lib/`, ~500 commits. A second, nearly empty repository (`Open-Montage/OpenMontage`, MIT, 2 commits) also exists; the AGPL repository is clearly the developed one.
+**Facts confirmed:** the active repository is `openmontageinc/openmontage`, **AGPL-3.0**, Python, with `pipeline_defs/`, `tools/`, `skills/`, `remotion-composer/`, `lib/`, ~500 commits. A second, nearly empty repository (`Open-Montage/OpenMontage`, MIT, 2 commits) also exists; the AGPL repository is clearly the developed one.
 
 **Why reject:** AGPL-3.0's copyleft reaches derivative works and network-served modifications. Shipping a proprietary desktop installer that embeds or modifies AGPL pipeline code would force us to publish our source under AGPL. That is incompatible with a commercial product, and "we only call it over HTTP" is a legal argument, not an engineering guarantee — one of its pipelines is a Remotion composer and its tools are Python modules designed to be imported.
 

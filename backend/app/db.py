@@ -212,12 +212,21 @@ CREATE TABLE IF NOT EXISTS activity_log (
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS product_intelligence (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    image_id INTEGER REFERENCES product_images(id) ON DELETE SET NULL,
+    analysis_json TEXT NOT NULL,
+    engine TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE INDEX IF NOT EXISTS idx_signals_keyword ON trend_signals(keyword);
 CREATE INDEX IF NOT EXISTS idx_items_status ON content_items(status);
 CREATE INDEX IF NOT EXISTS idx_perf_item ON performance(content_item_id);
 """
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 # Columns added after the first release, applied to existing databases.
 MIGRATIONS = {

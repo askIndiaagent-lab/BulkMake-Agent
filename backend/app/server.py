@@ -19,9 +19,10 @@ from urllib.parse import parse_qs, urlparse
 
 from . import db, hardware, jobs, media, models
 from .agents import competitors as competitor_agent
-from .agents import creative, quality, research
+from .agents import creative, product_analyst, quality, research
 from .db import RENDER_DIR, THUMB_DIR, UPLOAD_DIR, connect, init_db
 from .engines import backbone as engines_backbone
+from .engines import colibri
 
 HOST = "127.0.0.1"
 PORT = 8787
@@ -389,6 +390,11 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/api/products/(\d+)/images", path)
             if m and method == "POST":
                 return self._upload_image(int(m.group(1)), query)
+            m = re.fullmatch(r"/api/products/(\d+)/analysis", path)
+            if m and method == "POST":
+                return self._analyse_product(int(m.group(1)))
+            if m and method == "GET":
+                return self._product_analysis(int(m.group(1)))
             m = re.fullmatch(r"/api/products/images/(\d+)", path)
             if m and method == "GET":
                 return self._serve_image(int(m.group(1)), thumb="thumb" in query)
@@ -415,6 +421,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._delete_seed(int(m.group(1)))
             if path == "/api/trends/fetch" and method == "POST":
                 return self._fetch_trends()
+            if path == "/api/content-brain" and method == "POST":
+                return self._run_content_brain()
             if path == "/api/trends/signals" and method == "GET":
                 return self._trend_signals(query)
             if path == "/api/trends/momentum" and method == "GET":
@@ -646,6 +654,49 @@ class Handler(BaseHTTPRequestHandler):
                 "url": f"/api/products/images/{cursor.lastrowid}",
             })
 
+    def _analyse_product(self, product_id: int) -> None:
+        body = self._read_json()
+        image_id = _int(body.get("image_id"), default=None) if body.get("image_id") is not None else None
+        with connect() as conn:
+            product = self._get_product(conn, product_id)
+            if not product["images"]:
+                raise ValueError("Upload a product photo before running the Product Analyst.")
+            if image_id is None:
+                image_id = product["images"][0]["id"]
+            row = conn.execute(
+                "SELECT * FROM product_images WHERE id = ? AND product_id = ?", (image_id, product_id)
+            ).fetchone()
+            if row is None:
+                raise LookupError("Image not found for this product.")
+            path = UPLOAD_DIR / row["stored_name"]
+            brand = dict(conn.execute("SELECT * FROM brand_profile WHERE id = 1").fetchone() or {})
+        try:
+            result = product_analyst.analyse(product, brand, path)
+        except colibri.EngineUnavailable as exc:
+            return self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": str(exc)})
+        result["image_id"] = image_id
+        with connect() as conn:
+            cursor = conn.execute(
+                "INSERT INTO product_intelligence (product_id, image_id, analysis_json, engine) VALUES (?, ?, ?, ?)",
+                (product_id, image_id, json.dumps(result), result["engine"]),
+            )
+            log_activity(conn, f"Product Analyst ran on product #{product_id}")
+        return self._send_json(HTTPStatus.CREATED, {"id": cursor.lastrowid, **result})
+
+    def _product_analysis(self, product_id: int) -> None:
+        with connect() as conn:
+            self._get_product(conn, product_id)
+            rows = conn.execute(
+                "SELECT * FROM product_intelligence WHERE product_id = ? ORDER BY id DESC", (product_id,)
+            ).fetchall()
+        items = []
+        for r in rows:
+            item = json.loads(r["analysis_json"])
+            item["id"] = r["id"]
+            item["created_at"] = r["created_at"]
+            items.append(item)
+        return self._send_json(HTTPStatus.OK, {"analyses": items})
+
     def _serve_image(self, image_id: int, thumb: bool = False) -> None:
         with connect() as conn:
             row = conn.execute("SELECT * FROM product_images WHERE id = ?", (image_id,)).fetchone()
@@ -749,15 +800,29 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("Platform must be instagram, youtube, facebook or whatsapp.")
         with connect() as conn:
             brand, product = self._brand_and_product(conn, product_id)
+            stored = conn.execute(
+                "SELECT analysis_json FROM product_intelligence WHERE product_id = ? ORDER BY id DESC LIMIT 1",
+                (product_id,),
+            ).fetchone()
+        if stored is not None:
+            try:
+                generated = creative.generate_ideas_from_analysis(
+                    brand, product, json.loads(stored["analysis_json"]), platform=platform, count=count,
+                )
+            except colibri.EngineUnavailable as exc:
+                return self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": str(exc)})
+        else:
             generated = creative.generate_ideas(
                 brand, product, platform=platform,
                 angle=(body.get("angle") or "auto"), count=count,
             )
+        with connect() as conn:
             ideas = [self._insert_idea(conn, brand, product, idea) for idea in generated]
         if not ideas:
             raise ValueError("Every generated draft broke a brand claim rule; relax the rules or add product detail.")
+        engine = ideas[0]["engine"] if stored is not None else creative.ENGINE
         return self._send_json(HTTPStatus.CREATED, {
-            "created": len(ideas), "engine": creative.ENGINE, "ideas": ideas,
+            "created": len(ideas), "engine": engine, "ideas": ideas,
         })
 
     def _create_idea(self) -> None:
@@ -917,6 +982,21 @@ class Handler(BaseHTTPRequestHandler):
             conn.execute("DELETE FROM trend_seeds WHERE id = ?", (seed_id,))
             conn.execute("DELETE FROM trend_signals WHERE keyword = ?", (row["keyword"],))
         return self._send_json(HTTPStatus.OK, {"deleted": seed_id})
+
+    def _run_content_brain(self) -> None:
+        body = self._read_json()
+        product_id = int(body.get("product_id") or 0)
+        with connect() as conn:
+            exists = conn.execute("SELECT 1 FROM products WHERE id = ?", (product_id,)).fetchone()
+        if not exists:
+            raise ValueError("Pick a product before running the Content Brain.")
+        job_id = jobs.create("content_brain", {
+            "product_id": product_id,
+            "platform": clean_text(body.get("platform"), 20) or "instagram",
+            "count": body.get("count") or 3,
+            "image_id": body.get("image_id"),
+        })
+        self._send_json(202, {"job_id": job_id, "status": "queued"})
 
     def _fetch_trends(self) -> None:
         body = self._read_json()
